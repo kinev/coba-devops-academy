@@ -17,4 +17,3 @@ variable "public_subnets" {
 variable "available_azs" {
     description = "Available Availability Zones"
 }
-

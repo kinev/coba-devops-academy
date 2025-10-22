@@ -1,25 +1,43 @@
-# provider "aws" {
-#   region = var.region
-# }
+resource "aws_instance" "private_ec2_instances" {
+  count = length(var.private_subnet_ids)
+  ami = var.ec2_ami
+  instance_type = var.ec2_instance_type
+  subnet_id = var.private_subnet_ids[count.index]
 
-# resource "aws_eip" "client_demo_instance_eip" {
-#   instance = aws_instance.client_demo_instance.id
-#   domain   = "vpc"
+  key_name = "test vpc ec2"
 
-#   tags = {
-#     Name = "${var.client}_${terraform.workspace}_elastic_ip"
-#     Client = var.client
-#   }
-# }
+  vpc_security_group_ids = [var.sg_group_id]
 
-# resource "aws_volume_attachment" "client_demo_instance_ebs_att" {
-#   device_name = "/dev/sdh"
-#   volume_id   = aws_ebs_volume.client_demo_instance_ebs.id
-#   instance_id = aws_instance.client_demo_instance.id
-#   force_detach = true
-# }
+  # user_data = "${file("./init.sh")}"
 
-# resource "aws_route_table_association" "client_public_subnet_igw" {
-#   subnet_id      = aws_subnet.client_public_subnet.id
-#   route_table_id = aws_route_table.client_igw_rt.id
+  tags = {
+    Name = "Private Demo Instance ${count.index + 1}"
+  }
+}
+
+resource "aws_instance" "public_ec2_instances" {
+  count = length(var.public_subnet_ids)
+  ami = var.ec2_ami
+  instance_type = var.ec2_instance_type
+  subnet_id = var.public_subnet_ids[count.index]
+
+  key_name = "test vpc ec2"
+
+  vpc_security_group_ids = [var.sg_group_id]
+
+  # user_data = "${file("./init.sh")}"
+
+  tags = {
+    Name = "Public Demo Instance ${count.index + 1}"
+  }
+}
+
+resource "aws_eip" "ec2_public_instance_eips" {
+  count = length(aws_instance.public_ec2_instances)
+  instance = aws_instance.public_ec2_instances[count.index].id
+  domain   = "vpc"
+
+  tags = {
+    Name = "${aws_instance.public_ec2_instances[count.index].tags_all.Name} Elastic IP"
+  }
 }
